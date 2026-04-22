@@ -1,9 +1,8 @@
 'use strict';
 
 /**
- * yaml-config-reader v1.0.0
- * Added sequences and nested block mappings. readFileOptional and comment
- * stripping added in v1.1.1.
+ * yaml-config-reader v0.5.0
+ * Scalar mappings only (key: value). Sequences and nested structures added in v1.0.0.
  */
 
 var fs   = require('fs');
@@ -14,7 +13,6 @@ function _parseScalar(raw) {
   if (v === 'true')  return true;
   if (v === 'false') return false;
   if (v === 'null' || v === '~') return null;
-  if (v === '') return null;
   var n = Number(v);
   if (!isNaN(n) && v !== '') return n;
   if ((v[0] === '"' && v[v.length-1] === '"') ||
@@ -22,54 +20,23 @@ function _parseScalar(raw) {
   return v;
 }
 
-function _parse(lines, startIdx, baseIndent) {
-  var result = null;
-  var i = startIdx;
-
-  while (i < lines.length) {
-    var line   = lines[i];
-    var trimmed = line.trim();
-    if (trimmed === '' || trimmed.startsWith('#')) { i++; continue; }
-
-    var indent = line.match(/^(\s*)/)[1].length;
-    if (indent < baseIndent) break;
-
-    if (trimmed.startsWith('- ')) {
-      if (!Array.isArray(result)) result = [];
-      var itemVal = trimmed.slice(2).trim();
-      if (itemVal) {
-        result.push(_parseScalar(itemVal));
-      } else {
-        var nested = _parse(lines, i + 1, indent + 2);
-        result.push(nested.value);
-        i = nested.nextIdx - 1;
-      }
-      i++; continue;
-    }
-
-    var colonIdx = trimmed.indexOf(':');
-    if (colonIdx > 0) {
-      if (result === null) result = {};
-      var key  = trimmed.slice(0, colonIdx).trim();
-      var rest = trimmed.slice(colonIdx + 1).trim();
-      if (rest) {
-        result[key] = _parseScalar(rest);
-      } else {
-        var child = _parse(lines, i + 1, indent + 2);
-        result[key] = child.value;
-        i = child.nextIdx - 1;
-      }
-      i++; continue;
-    }
-
-    i++;
-  }
-
-  return { value: result, nextIdx: i };
-}
-
+/**
+ * Parse a flat YAML string (key: value pairs only, no nesting).
+ * @param {string} content
+ * @returns {object}
+ */
 function parse(content) {
-  return _parse(content.split(/\r?\n/), 0, 0).value;
+  var result = {};
+  content.split(/\r?\n/).forEach(function (line) {
+    var trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return;
+    var idx = trimmed.indexOf(':');
+    if (idx <= 0) return;
+    var key = trimmed.slice(0, idx).trim();
+    var val = trimmed.slice(idx + 1).trim();
+    result[key] = _parseScalar(val);
+  });
+  return result;
 }
 
 function readFile(filePath) {

@@ -1,6 +1,6 @@
 {
   "name": "@vaporlogicgp/yaml-config-reader",
-  "version": "1.0.0",
+  "version": "0.5.0",
   "description": "Read and parse YAML config files without external dependencies",
   "repository": {
     "type": "git",
@@ -11,7 +11,6 @@
     "yaml",
     "config",
     "parse",
-    "file",
     "settings"
   ],
   "author": "config-utils-oss",
